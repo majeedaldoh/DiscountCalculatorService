@@ -6,6 +6,7 @@ import org.abdulmajeed.retaildiscount.enums.ItemCategory;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Setter
@@ -19,6 +20,8 @@ public class Bill {
     private double subtotal;
     private double totalDiscount;
     private double netPayable;
+    private LocalDateTime createdAt = LocalDateTime.now();
+
 
     public double calculateSubTotal(){
         return this.items.stream()
