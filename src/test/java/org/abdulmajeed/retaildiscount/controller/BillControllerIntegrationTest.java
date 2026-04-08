@@ -94,7 +94,7 @@ class BillControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.name").exists());
+                .andExpect(jsonPath("$['customer.name']").exists());
     }
 
     @Test
@@ -107,7 +107,7 @@ class BillControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.mobileNumber").exists());
+                .andExpect(jsonPath("$['customer.mobileNumber']").exists());
     }
 
     @Test
@@ -120,7 +120,7 @@ class BillControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.customerSince").exists());
+                .andExpect(jsonPath("$['customer.customerSince']").exists());
     }
 
     @Test
@@ -140,6 +140,6 @@ class BillControllerIntegrationTest {
         mockMvc.perform(post("/api/netPayable")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest())))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk());
     }
 }

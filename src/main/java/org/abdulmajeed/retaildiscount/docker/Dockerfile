@@ -5,7 +5,6 @@ WORKDIR /app
 
 # Cache dependencies first
 COPY pom.xml .
-RUN mvn dependency:go-offline -q
 
 # Build the JAR
 COPY src ./src

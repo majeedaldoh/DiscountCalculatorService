@@ -2,6 +2,150 @@
 
 A Spring Boot REST API that calculates net payable amounts for retail bills by applying business discount rules.
 
+## Low-Level Design (UML Class Diagram)
+
+> Source file: [`docs/lld-diagram.mmd`](docs/lld-diagram.mmd)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class CustomerType {
+        <<enumeration>>
+        EMPLOYEE
+        AFFILIATE
+        CUSTOMER
+        NONE
+    }
+
+    class ItemCategory {
+        <<enumeration>>
+        GROCERY
+        NON_GROCERY
+    }
+
+    class Customer {
+        -String             name
+        -String             mobileNumber
+        -String             email
+        -List~CustomerType~ customerTypes
+        -LocalDate          customerSince
+        +boolean isLoyal()
+    }
+
+    class Item {
+        -String       name
+        -ItemCategory category
+        -double       price
+        -int          quantity
+    }
+
+    class Bill {
+        -String        id
+        -Customer      customer
+        -List~Item~    items
+        -double        subtotal
+        -double        totalDiscount
+        -double        netPayable
+        -LocalDateTime createdAt
+        +double calculateSubTotal()
+        +double calculateNonGroceryTotal()
+    }
+
+    class BillRequest {
+        <<DTO>>
+        -Customer   customer
+        -List~Item~ items
+    }
+
+    class BillResponse {
+        <<DTO>>
+        -double subTotal
+        -double discount
+        -double netPayable
+    }
+
+    class DiscountStrategy {
+        <<interface>>
+        +boolean isApplicable(Customer)*
+        +double  getDiscountRate(Customer)*
+    }
+
+    class EmployeeDiscountStrategy {
+        +boolean isApplicable(Customer)
+        +double  getDiscountRate(Customer) : 0.30
+    }
+
+    class AffiliateDiscountStrategy {
+        +boolean isApplicable(Customer)
+        +double  getDiscountRate(Customer) : 0.10
+    }
+
+    class CustomerDiscountStrategy {
+        +boolean isApplicable(Customer)
+        +double  getDiscountRate(Customer) : 0.05
+    }
+
+    class DiscountCalculator {
+        <<Component>>
+        -List~DiscountStrategy~ strategies
+        +BillResponse calculateDiscount(Bill)
+    }
+
+    class BillRepository {
+        <<MongoRepository>>
+        +save(Bill)
+    }
+
+    class BillService {
+        <<Service>>
+        -DiscountCalculator discountCalculator
+        -BillRepository     billRepository
+        +BillResponse calculateNetPayable(BillRequest)
+    }
+
+    class BillController {
+        <<RestController>>
+        -BillService billService
+        +ResponseEntity~BillResponse~ calculateNetPayable(BillRequest)
+    }
+
+    class GlobalExceptionHandler {
+        <<RestControllerAdvice>>
+        +handleValidationErrors(MethodArgumentNotValidException)
+        +handleGenericError(Exception)
+    }
+
+    class SecurityConfig {
+        <<Configuration>>
+        +SecurityFilterChain securityFilterChain(HttpSecurity)
+    }
+
+    DiscountStrategy      <|..  EmployeeDiscountStrategy  : implements
+    DiscountStrategy      <|..  AffiliateDiscountStrategy : implements
+    DiscountStrategy      <|..  CustomerDiscountStrategy  : implements
+
+    Bill                  *--   Customer                  : has
+    Bill                  *--   "1..*" Item               : has
+    BillRequest           *--   Customer                  : contains
+    BillRequest           *--   "1..*" Item               : contains
+
+    Customer              -->   CustomerType              : typed by
+    Item                  -->   ItemCategory              : categorised by
+
+    BillController        -->   BillService               : delegates to
+    BillService           -->   DiscountCalculator        : calls
+    BillService           -->   BillRepository            : persists via
+    DiscountCalculator    -->   DiscountStrategy          : selects best
+    DiscountCalculator    ..>   BillResponse              : produces
+    BillService           ..>   BillRequest               : receives
+    BillService           ..>   BillResponse              : returns
+    BillService           ..>   Bill                      : creates
+    BillRepository        ..>   Bill                      : stores
+```
+
+---
+
 ## Business Rules
 
 1. Employees receive a **30%** discount on non-grocery items.
