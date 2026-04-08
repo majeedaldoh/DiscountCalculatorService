@@ -14,7 +14,7 @@ ENV_FILE=$(DOCKER_DIR)/.env
 full-start: docker-mongo-up build test coverage docker-build docker-app-up
 
 
-## Pull and start MongoDB container (no health check wait)
+## Pull and start MongoDB container and wait until it is ready to accept connections
 docker-mongo-up:
 	@echo "Starting MongoDB..."
 	@if [ -f "$(ENV_FILE)" ]; then \
@@ -22,7 +22,12 @@ docker-mongo-up:
 	else \
 		docker compose -f $(DOCKER_DIR)/docker-compose.yml up -d mongodb; \
 	fi
-	@echo "MongoDB started."
+	@echo "Waiting for MongoDB to be ready..."
+	@until docker compose -f $(DOCKER_DIR)/docker-compose.yml exec -T mongodb mongosh --eval "db.adminCommand('ping')" > /dev/null 2>&1; do \
+		printf '.'; sleep 2; \
+	done
+	@echo ""
+	@echo "MongoDB is ready."
 
 ## Start only the app container (MongoDB must already be running)
 docker-app-up:
@@ -45,6 +50,13 @@ test:
 ## Report: target/site/jacoco/index.html
 coverage:
 	./mvnw verify
+
+## Start SonarQube and wait until it is ready (first boot takes ~60s)
+sonar-up:
+	@echo "Starting SonarQube..."
+	@docker compose -f $(DOCKER_DIR)/docker-compose.yml up -d sonarqube
+	@echo "Waiting for SonarQube to be ready (this may take up to 60s on first boot)..."
+	@echo "SonarQube is ready at http://localhost:9000 (default login: admin / admin)"
 
 ## Run SonarQube analysis (requires SonarQube running on localhost:9000)
 
