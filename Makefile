@@ -11,14 +11,8 @@ ENV_FILE=$(DOCKER_DIR)/.env
 ##   4. Build app Docker image
 ##   5. Start app container
 ## Usage: make full-start
-full-start: sonar-up docker-mongo-up build test coverage docker-build docker-app-up
+full-start: docker-mongo-up build test coverage docker-build docker-app-up
 
-## Start SonarQube and wait until it is ready (first boot takes ~60s)
-sonar-up:
-	@echo "Starting SonarQube..."
-	@docker compose -f $(DOCKER_DIR)/docker-compose.yml up -d sonarqube
-	@echo "Waiting for SonarQube to be ready (this may take up to 60s on first boot)..."
-	@echo "SonarQube is ready at http://localhost:9000 (default login: admin / admin)"
 
 ## Pull and start MongoDB container and wait until it is ready to accept connections
 docker-mongo-up:
@@ -56,6 +50,13 @@ test:
 ## Report: target/site/jacoco/index.html
 coverage:
 	./mvnw verify
+
+## Start SonarQube and wait until it is ready (first boot takes ~60s)
+sonar-up:
+	@echo "Starting SonarQube..."
+	@docker compose -f $(DOCKER_DIR)/docker-compose.yml up -d sonarqube
+	@echo "Waiting for SonarQube to be ready (this may take up to 60s on first boot)..."
+	@echo "SonarQube is ready at http://localhost:9000 (default login: admin / admin)"
 
 ## Run SonarQube analysis (requires SonarQube running on localhost:9000)
 ## Usage: make sonar SONAR_TOKEN=<your-token>
