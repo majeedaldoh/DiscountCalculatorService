@@ -9,7 +9,7 @@ public class CustomerDiscountStrategy implements DiscountStrategy {
     public boolean isApplicable(Customer customer){
         return customer.isLoyal() &&
                 customer.getCustomerTypes().contains(CustomerType.CUSTOMER);
-    };
+    }
 
     public double getDiscountRate(Customer customer) {
         return 0.05;

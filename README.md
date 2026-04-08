@@ -20,32 +20,97 @@ A Spring Boot REST API that calculates net payable amounts for retail bills by a
 - Docker / Docker Compose
 - JUnit 5 + Mockito
 - JaCoCo (code coverage)
+- SonarQube (static analysis)
 
 ---
 
 ## Prerequisites
 
 - Java 17+
-- Maven 3.8+
 - Docker & Docker Compose
+- Make
 
 ---
 
-## Running the Application
+## One-Command Full Deployment
+
+For a fresh clone with nothing pre-installed (except Docker and Make), this single command does everything:
+
+```bash
+make full-start
+```
+
+What it does in order:
+1. Pulls and starts **MongoDB** — waits until healthy before proceeding
+2. **Builds** the JAR (`./mvnw clean package`)
+3. Runs all **unit tests**
+4. Generates the **JaCoCo coverage** report
+5. Builds the **Docker image** for the app
+6. Starts the **app container** — connected to MongoDB
+7. Pulls and Run the *SonarQube* - ready At localhost:9000
+
+The API will be available at `http://localhost:8080`.
+
+---
+
+## All Available Make Commands
+
+| Command | Description |
+|---|---|
+| `make full-start` | Full deployment from scratch (see above) |
+| `make build` | Build the JAR (skip tests) |
+| `make test` | Run unit tests |
+| `make coverage` | Run tests + generate JaCoCo coverage report |
+| `make sonar SONAR_TOKEN=<token>` | Run SonarQube analysis |
+| `make sonar-up` | Start SonarQube container and wait until ready |
+| `make docker-build` | Build the app Docker image |
+| `make docker-mongo-up` | Start only MongoDB container |
+| `make docker-app-up` | Start only the app container |
+| `make docker-up` | Start all services (MongoDB + app + SonarQube) |
+| `make docker-down` | Stop all services |
+| `make clean` | Clean build artifacts |
+
+---
+
+## Running Locally (without Docker app container)
 
 ### 1. Start MongoDB
 
 ```bash
-docker-compose -f src/main/java/org/abdulmajeed/retaildiscount/docker/docker-compose.yml up -d
+make docker-mongo-up
 ```
 
-### 2. Run the Application
+### 2. Run the application
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 The API will be available at `http://localhost:8080`.
+
+---
+
+## Running with Docker (full stack manually)
+
+### 1. Configure credentials (optional)
+
+```bash
+cp src/main/java/org/abdulmajeed/retaildiscount/docker/.env.example \
+   src/main/java/org/abdulmajeed/retaildiscount/docker/.env
+# Edit .env with your credentials
+```
+
+### 2. Build the Docker image
+
+```bash
+make docker-build
+```
+
+### 3. Start all services
+
+```bash
+make docker-up
+```
 
 ---
 
@@ -57,6 +122,9 @@ The API will be available at `http://localhost:8080`.
 ```json
 {
   "customer": {
+    "name": "John Doe",
+    "mobileNumber": "+1234567890",
+    "email": "john@example.com",
     "customerTypes": ["EMPLOYEE"],
     "customerSince": "2022-01-01"
   },
@@ -90,43 +158,60 @@ The API will be available at `http://localhost:8080`.
 }
 ```
 
+### Health Check
+
+```
+GET http://localhost:8080/actuator/health
+```
+
 ---
 
 ## Running Tests
 
 ```bash
-mvn test
+make test
 ```
 
 ---
 
-## Generating Code Coverage Report (JaCoCo)
+## Code Coverage Report (JaCoCo)
 
 ```bash
-mvn verify
+make coverage
 ```
 
-The HTML report is generated at:
-
-```
-target/site/jacoco/index.html
-```
-
-Open it in a browser to view line-by-line coverage.
+HTML report generated at `target/site/jacoco/index.html` — open in a browser for line-by-line coverage.
 
 ---
 
-## Building the Project
+## Static Analysis (SonarQube)
+
+### 1. Start SonarQube
 
 ```bash
-mvn clean package
+make sonar-up
 ```
 
-The executable JAR is produced at `target/RetailDiscount-0.0.1-SNAPSHOT.jar`.
+Waits until SonarQube is healthy (first boot takes ~60s). Dashboard available at `http://localhost:9000` — default login: `admin` / `admin`.
 
-Run it directly with:
+### 2. Generate a token
+
+Go to **Administration → Security → Users → Tokens** and create a new token.
+
+### 3. Run the analysis
 
 ```bash
+make sonar SONAR_TOKEN=<your-token>
+```
+
+Results appear in the SonarQube dashboard at `http://localhost:9000/projects`.
+
+---
+
+## Building the JAR
+
+```bash
+make build
 java -jar target/RetailDiscount-0.0.1-SNAPSHOT.jar
 ```
 
@@ -135,20 +220,25 @@ java -jar target/RetailDiscount-0.0.1-SNAPSHOT.jar
 ## Project Structure
 
 ```
-src/
-├── main/java/org/abdulmajeed/retaildiscount/
-│   ├── config/          # SecurityConfig, GlobalExceptionHandler
-│   ├── conroller/       # BillController
-│   ├── dto/             # BillRequest, BillResponse
-│   ├── enums/           # CustomerType, ItemCategory
-│   ├── model/           # Bill, Customer, Item
-│   ├── repository/      # BillRepository
-│   └── service/
-│       ├── BillService
-│       └── discount/    # DiscountCalculator, strategy implementations
-└── test/java/org/abdulmajeed/retaildiscount/
-    ├── conroller/        # BillControllerTest
-    └── service/
-        ├── BillServiceTest
-        └── discount/     # DiscountCalculatorTest, strategy tests
+.
+├── Makefile                          # All build/test/docker/sonar commands
+├── src/
+│   ├── main/java/org/abdulmajeed/retaildiscount/
+│   │   ├── config/                  # SecurityConfig, GlobalExceptionHandler
+│   │   ├── conroller/               # BillController
+│   │   ├── docker/                  # Dockerfile, docker-compose.yml, .env.example
+│   │   │   └── build/               # build.sh, push-dev.sh, push-qa.sh
+│   │   ├── dto/                     # BillRequest, BillResponse
+│   │   ├── enums/                   # CustomerType, ItemCategory
+│   │   ├── model/                   # Bill, Customer, Item
+│   │   ├── repository/              # BillRepository
+│   │   └── service/
+│   │       ├── BillService
+│   │       └── discount/            # DiscountCalculator, strategy implementations
+│   └── test/java/org/abdulmajeed/retaildiscount/
+│       ├── conroller/               # BillControllerTest (MockMvc + MockitoBean)
+│       └── service/
+│           ├── BillServiceTest      # Mockito mocks for calculator & repository
+│           └── discount/            # DiscountCalculatorTest, strategy unit tests
+└── target/site/jacoco/index.html    # Coverage report (after make coverage)
 ```

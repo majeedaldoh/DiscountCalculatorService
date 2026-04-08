@@ -1,15 +1,41 @@
 version: '3.8'
+
 services:
+
   mongodb:
     image: mongo:latest
     container_name: mongodb
     ports:
       - "27017:27017"
     environment:
-      - MONGO_INITDB_DATABASE=retail_discount
-      - MONGO_INITDB_ROOT_USERNAME=admin
-      - MONGO_INITDB_ROOT_PASSWORD=password
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-retail_discount}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-password}
     volumes:
       - mongodb_data:/data/db
+
+  app:
+    image: retail-discount-service:latest
+    container_name: retail-discount-service
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_URI: mongodb://${MONGO_USERNAME:-admin}:${MONGO_PASSWORD:-password}@mongodb:27017/${MONGO_DB:-retail_discount}?authSource=admin
+    depends_on:
+      - mongodb
+
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_logs:/opt/sonarqube/logs
+
 volumes:
   mongodb_data:
+  sonarqube_data:
+  sonarqube_logs:
