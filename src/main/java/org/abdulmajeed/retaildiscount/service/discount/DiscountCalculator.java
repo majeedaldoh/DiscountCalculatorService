@@ -4,12 +4,13 @@ import org.abdulmajeed.retaildiscount.dto.BillResponse;
 import org.abdulmajeed.retaildiscount.model.Bill;
 import org.abdulmajeed.retaildiscount.model.Customer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
 import java.util.List;
 
-@Service
+@Component
 public class DiscountCalculator {
 
     private final List<DiscountStrategy> strategies;
