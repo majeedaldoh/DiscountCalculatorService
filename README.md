@@ -1,6 +1,6 @@
 # Retail Discount Service
 
-A Spring Boot REST API that calculates net payable amounts for retail bills by applying business discount rules.
+A Spring Boot microservice that calculates net payable amounts for retail bills by applying business discount rules.
 
 ## Low-Level Design (UML Class Diagram)
 
@@ -191,8 +191,6 @@ What it does in order:
 4. Generates the **JaCoCo coverage** report
 5. Builds the **Docker image** for the app
 6. Starts the **app container** — connected to MongoDB
-7. Pulls and Run the *SonarQube* - ready At localhost:9000
-
 The API will be available at `http://localhost:8080`.
 
 ---
